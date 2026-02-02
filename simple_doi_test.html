@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple DOI Test</title>
+</head>
+<body>
+    <h1>Simple DOI Test</h1>
+    
+    <button onclick="testDOI()">Test DOI for Thesis 6</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        function testDOI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing DOI...';
+            
+            fetch('ajax_thesis_doi.php?thesis_id=6')
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    return response.text();
+                })
+                .then(text => {
+                    console.log('Response text:', text);
+                    resultDiv.innerHTML = '<h3>Response:</h3><pre>' + text + '</pre>';
+                    
+                    try {
+                        const data = JSON.parse(text);
+                        if (data.success && data.doi) {
+                            const doiUrl = 'https://doi.org/' + data.doi;
+                            resultDiv.innerHTML += '<h3>DOI URL:</h3><a href="' + doiUrl + '" target="_blank">' + doiUrl + '</a>';
+                            resultDiv.innerHTML += '<button onclick="window.open(\'' + doiUrl + '\', \'_blank\')">Open DOI</button>';
+                        }
+                    } catch (e) {
+                        resultDiv.innerHTML += '<h3>JSON Parse Error:</h3><p>' + e.message + '</p>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    resultDiv.innerHTML = '<h3>Fetch Error:</h3><p>' + error.message + '</p>';
+                });
+        }
+    </script>
+</body>
+</html>

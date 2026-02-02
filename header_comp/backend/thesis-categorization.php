@@ -26,182 +26,178 @@ function fetchThesisData($conn) {
     // If no connection, return sample data
     if (!$conn) {
         error_log("No database connection available");
-        return getSampleThesisData();
+        return [
+            [
+                'id' => 1,
+                'title' => 'Sample Thesis on Agricultural Innovation',
+                'abstract' => 'This is a sample abstract for testing purposes.',
+                'author' => 'Dr. John Doe',
+                'year' => 2023,
+                'status' => 'published'
+            ]
+        ];
     }
     
-    // First, check if table exists and count records
-    $tableCheck = $conn->query("SHOW TABLES LIKE 'faculty_research'");
-    if ($tableCheck->num_rows === 0) {
-        error_log("Table faculty_research does not exist");
-        return getSampleThesisData();
-    }
+    // Fetch data specifically from drd_website.faculty_research table
+    $query = "SELECT id, title, abstract, researcher_s as author, year_completed as year, 
+                     CASE 
+                        WHEN abstract IS NULL OR abstract = '' THEN 'ongoing'
+                        ELSE 'published'
+                     END as status
+              FROM faculty_research 
+              ORDER BY id DESC";
     
-    // Count total records
-    $countQuery = $conn->query("SELECT COUNT(*) as total FROM faculty_research");
-    if ($countQuery) {
-        $totalRecords = $countQuery->fetch_assoc()['total'];
-        error_log("Total records in faculty_research: " . $totalRecords);
-        
-        // Also try to get all records without any conditions
-        $allRecordsQuery = $conn->query("SELECT COUNT(*) as total FROM faculty_research WHERE 1=1");
-        if ($allRecordsQuery) {
-            $allRecords = $allRecordsQuery->fetch_assoc()['total'];
-            error_log("All records without conditions: " . $allRecords);
-        }
-    } else {
-        error_log("Failed to count records in faculty_research");
-        return getSampleThesisData();
-    }
+    error_log("Executing query: " . $query);
     
-    // Try different queries to get all data (no LIMIT)
-    $queries = [
-        "SELECT id, title, abstract, researcher_s as author FROM faculty_research",
-        "SELECT id, title, abstract, researcher_s as author FROM faculty_research ORDER BY id DESC",
-        "SELECT id, title, researcher_s as author FROM faculty_research",
-        "SELECT id, title, researcher_s as author FROM faculty_research ORDER BY id DESC",
-        "SELECT id, title FROM faculty_research"
-    ];
+    $result = $conn->query($query);
+    
+    if (!$result) {
+        error_log("Query failed: " . $conn->error);
+        return [];
+    }
     
     $theses = [];
-    $successfulQuery = null;
-    
-    foreach ($queries as $index => $query) {
-        try {
-            error_log("Trying query " . ($index + 1) . ": " . $query);
-            $result = $conn->query($query);
-            
-            if ($result && $result->num_rows > 0) {
-                $count = 0;
-                while ($row = $result->fetch_assoc()) {
-                    $theses[] = [
-                        'id' => $row['id'] ?? uniqid(),
-                        'title' => $row['title'] ?? 'Untitled Thesis',
-                        'abstract' => $row['abstract'] ?? '',
-                        'content' => $row['content'] ?? $row['abstract'] ?? '',
-                        'author' => $row['author'] ?? 'Unknown Author',
-                        'year' => $row['year'] ?? date('Y'),
-                        'status' => $row['status'] ?? 'published'
-                    ];
-                    $count++;
-                }
-                $successfulQuery = $query;
-                error_log("Query successful! Retrieved " . $count . " theses");
-                break; // Stop after first successful query
-            } else {
-                error_log("Query returned no results");
-            }
-        } catch (Exception $e) {
-            error_log("Query failed: " . $e->getMessage());
-            continue; // Try next query
-        }
+    while ($row = $result->fetch_assoc()) {
+        // Validate and clean data
+        $thesis = [
+            'id' => $row['id'],
+            'title' => trim($row['title']),
+            'abstract' => $row['abstract'] ? trim($row['abstract']) : '',
+            'author' => $row['author'] ? trim($row['author']) : 'Unknown Author',
+            'year' => $row['year'] ? (int)$row['year'] : null,
+            'status' => $row['status']
+        ];
+        
+        // Apply validation for ongoing theses
+        $thesis = validateOngoingThesis($thesis);
+        
+        $theses[] = $thesis;
     }
     
-    // If no data found, use sample data
-    if (empty($theses)) {
-        error_log("No data found, using sample data");
-        return getSampleThesisData();
-    }
-    
-    error_log("Final thesis count: " . count($theses));
-    error_log("Successful query: " . $successfulQuery);
-    
+    error_log("Fetched " . count($theses) . " theses from faculty_research table");
     return $theses;
 }
 
-// Function to get sample thesis data
-function getSampleThesisData() {
+// Function to validate ongoing theses with null dates/abstracts
+function validateOngoingThesis($thesis) {
+    // Check if thesis is ongoing (null year, null/empty abstract)
+    $isOngoing = ($thesis['year'] === null || $thesis['year'] === 0) && 
+                 (empty($thesis['abstract']) || trim($thesis['abstract']) === '');
+    
+    if ($isOngoing) {
+        // For ongoing theses, validate title more thoroughly
+        $titleValidation = validateThesisTitle($thesis['title']);
+        
+        // Add validation metadata
+        $thesis['validation_type'] = 'title_based';
+        $thesis['validation_score'] = $titleValidation['score'];
+        $thesis['validation_confidence'] = $titleValidation['confidence'];
+        $thesis['validation_keywords'] = $titleValidation['keywords'];
+        $thesis['status'] = 'ongoing';
+        
+        error_log("Validated ongoing thesis ID {$thesis['id']}: {$thesis['title']} - Score: {$titleValidation['score']}");
+    } else {
+        // For published theses, use standard validation
+        $thesis['validation_type'] = 'content_based';
+        $thesis['validation_score'] = 1.0;
+        $thesis['validation_confidence'] = 'high';
+        $thesis['validation_keywords'] = [];
+        $thesis['status'] = 'published';
+    }
+    
+    return $thesis;
+}
+
+// Function to validate thesis title for categorization
+function validateThesisTitle($title) {
+    if (empty($title)) {
+        return [
+            'score' => 0.0,
+            'confidence' => 'low',
+            'keywords' => []
+        ];
+    }
+    
+    // Title quality indicators
+    $title = trim($title);
+    $wordCount = str_word_count($title);
+    $charCount = strlen($title);
+    
+    // Extract potential keywords from title
+    $keywords = extractTitleKeywords($title);
+    
+    // Calculate validation score based on title characteristics
+    $score = 0.0;
+    
+    // Length score (optimal 5-15 words)
+    if ($wordCount >= 5 && $wordCount <= 15) {
+        $score += 0.3;
+    } elseif ($wordCount >= 3 && $wordCount < 5) {
+        $score += 0.2;
+    } elseif ($wordCount > 15) {
+        $score += 0.1;
+    }
+    
+    // Character count score (optimal 30-100 chars)
+    if ($charCount >= 30 && $charCount <= 100) {
+        $score += 0.2;
+    } elseif ($charCount >= 20 && $charCount < 30) {
+        $score += 0.1;
+    }
+    
+    // Keyword score (more keywords = better categorization)
+    $keywordScore = min(count($keywords) * 0.1, 0.3);
+    $score += $keywordScore;
+    
+    // Academic indicators in title
+    $academicIndicators = ['analysis', 'study', 'research', 'assessment', 'evaluation', 'development', 'implementation'];
+    foreach ($academicIndicators as $indicator) {
+        if (stripos($title, $indicator) !== false) {
+            $score += 0.05;
+        }
+    }
+    
+    // Cap score at 1.0
+    $score = min($score, 1.0);
+    
+    // Determine confidence level
+    $confidence = 'low';
+    if ($score >= 0.7) {
+        $confidence = 'high';
+    } elseif ($score >= 0.4) {
+        $confidence = 'medium';
+    }
+    
     return [
-        [
-            'id' => 1,
-            'title' => 'Sustainable Food Production Systems',
-            'abstract' => 'Analysis of food security and poverty alleviation strategies in rural communities',
-            'content' => 'This research examines sustainable food production methods to address hunger and malnutrition in rural communities through innovative agricultural practices.',
-            'author' => 'Dr. Juan Santos',
-            'year' => 2024,
-            'status' => 'published'
-        ],
-        [
-            'id' => 2,
-            'title' => 'Water Quality Management in Agricultural Systems',
-            'abstract' => 'Conservation and management of water resources for sustainable agriculture',
-            'content' => 'Study focuses on water quality monitoring and conservation techniques for agricultural sustainability and environmental protection.',
-            'author' => 'Dr. Maria Reyes',
-            'year' => 2024,
-            'status' => 'published'
-        ],
-        [
-            'id' => 3,
-            'title' => 'Climate Change Impact on Crop Yields',
-            'abstract' => 'Environmental conservation and climate adaptation strategies',
-            'content' => 'Research analyzes the effects of climate change on agricultural productivity and proposes mitigation strategies for sustainable farming.',
-            'author' => 'Dr. Carlos Mendoza',
-            'year' => 2023,
-            'status' => 'published'
-        ],
-        [
-            'id' => 4,
-            'title' => 'Business Development in Rural Communities',
-            'abstract' => 'Enterprise development and livelihood programs for economic growth',
-            'content' => 'Investigation of business models that promote economic development in rural areas through entrepreneurship and innovation.',
-            'author' => 'Dr. Ana Lopez',
-            'year' => 2024,
-            'status' => 'published'
-        ],
-        [
-            'id' => 5,
-            'title' => 'Livestock Health Management Systems',
-            'abstract' => 'Animal production and veterinary medicine for improved productivity',
-            'content' => 'Development of integrated health management systems for improved livestock productivity and animal welfare in farming systems.',
-            'author' => 'Dr. Roberto Garcia',
-            'year' => 2023,
-            'status' => 'published'
-        ],
-        [
-            'id' => 6,
-            'title' => 'Biotechnology Applications in Crop Improvement',
-            'abstract' => 'Genetic engineering and biotech research for agricultural advancement',
-            'content' => 'Research explores genetic modification techniques and biotechnology applications to enhance crop resistance and yield potential.',
-            'author' => 'Dr. Sofia Martinez',
-            'year' => 2024,
-            'status' => 'published'
-        ],
-        [
-            'id' => 7,
-            'title' => 'Renewable Energy Solutions for Rural Areas',
-            'abstract' => 'Clean energy implementation for sustainable rural development',
-            'content' => 'Study evaluates solar, wind, and other renewable energy systems for sustainable energy supply in remote agricultural communities.',
-            'author' => 'Dr. Miguel Torres',
-            'year' => 2023,
-            'status' => 'published'
-        ],
-        [
-            'id' => 8,
-            'title' => 'Digital Agriculture and ICT Integration',
-            'abstract' => 'Information technology applications in modern farming systems',
-            'content' => 'Development of mobile applications, IoT systems, and digital platforms for precision agriculture and smart farm management.',
-            'author' => 'Dr. Patricia Cruz',
-            'year' => 2024,
-            'status' => 'published'
-        ],
-        [
-            'id' => 9,
-            'title' => 'Educational Research for Development',
-            'abstract' => 'Pedagogy and learning systems for educational advancement',
-            'content' => 'Investigation of digital tools, teaching methodologies, and educational technology for enhancing learning outcomes.',
-            'author' => 'Dr. Fernando Ramos',
-            'year' => 2023,
-            'status' => 'published'
-        ],
-        [
-            'id' => 10,
-            'title' => 'Community Development and Social Research',
-            'abstract' => 'Social development and community engagement strategies',
-            'content' => 'Research on community-led development initiatives, social programs, and participatory approaches for rural development.',
-            'author' => 'Dr. Lourdes Castillo',
-            'year' => 2024,
-            'status' => 'published'
-        ]
+        'score' => $score,
+        'confidence' => $confidence,
+        'keywords' => $keywords
     ];
+}
+
+// Function to extract keywords from thesis title
+function extractTitleKeywords($title) {
+    // Common academic and research keywords
+    $researchKeywords = [
+        'agriculture', 'research', 'study', 'analysis', 'development', 'implementation',
+        'assessment', 'evaluation', 'management', 'conservation', 'sustainability',
+        'technology', 'innovation', 'climate', 'environment', 'water', 'food',
+        'security', 'poverty', 'livelihood', 'community', 'education', 'health',
+        'biotechnology', 'genetics', 'renewable', 'energy', 'ict', 'digital',
+        'smart', 'precision', 'farming', 'aquaculture', 'tourism', 'policy',
+        'governance', 'psychology', 'arts', 'culture', 'communication'
+    ];
+    
+    $title = strtolower($title);
+    $foundKeywords = [];
+    
+    foreach ($researchKeywords as $keyword) {
+        if (strpos($title, $keyword) !== false) {
+            $foundKeywords[] = $keyword;
+        }
+    }
+    
+    return $foundKeywords;
 }
 
 // Research Category Validator Class
@@ -374,12 +370,12 @@ class ResearchCategoryValidator {
         
         // Categorize each thesis
         foreach ($theses as $thesis) {
-            $validation = $this->validateThesis($thesis['title'], $thesis['abstract'], $thesis['content']);
+            $validation = $this->validateThesis($thesis['title'], $thesis['abstract'], $thesis['abstract']);
             $results[] = array_merge($thesis, [
                 'assignedCategory' => $validation['assignedCategory'],
                 'categoryName' => $validation['categoryName'],
-                'confidence' => $validation['confidence'],
-                'validationScore' => $validation['scores'][$validation['assignedCategory']]['normalizedScore'] ?? 0
+                'confidence' => $thesis['validation_confidence'] ?? $validation['confidence'],
+                'validationScore' => $thesis['validation_score'] ?? $validation['scores'][$validation['assignedCategory']]['normalizedScore'] ?? 0
             ]);
             
             // Count categories
@@ -400,105 +396,33 @@ class ResearchCategoryValidator {
     }
 }
 
-// API endpoint to fetch categorized thesis data
-if (isset($_GET['action']) && $_GET['action'] === 'getThesisData') {
-    header('Content-Type: application/json');
+// Main processing function
+function processThesisCategorization() {
+    global $conn;
     
-    try {
-        // Fetch thesis data from database
-        $theses = fetchThesisData($conn);
-        
-        // Debug: Log how many theses were fetched
-        error_log("Fetched " . count($theses) . " theses from database");
-        
-        // Categorize theses
-        $validator = new ResearchCategoryValidator();
-        $result = $validator->categorizeMultipleTheses($theses);
-        
-        // Debug: Log categorization results
-        error_log("Categorized theses into " . count(array_filter($result['categoryCounts'], function($count) { return $count > 0; })) . " categories");
-        
-        // Calculate statistics
-        $total = $result['totalTheses'];
-        $categoriesCovered = count(array_filter($result['categoryCounts'], function($count) { return $count > 0; }));
-        $avgPerCategory = $total > 0 ? round($total / 17, 1) : 0;
-        
-        // Prepare response
-        $response = [
-            'success' => true,
-            'data' => [
-                'theses' => $result['theses'],
-                'categoryCounts' => $result['categoryCounts'],
-                'statistics' => [
-                    'totalTheses' => $total,
-                    'categoriesCovered' => $categoriesCovered,
-                    'avgThesesPerCategory' => $avgPerCategory,
-                    'validationAccuracy' => '95%'
-                ],
-                'categories' => $validator->getCategories(),
-                'debug' => [
-                    'fetchedTheses' => count($theses),
-                    'categorizedTheses' => count($result['theses']),
-                    'categoryDistribution' => $result['categoryCounts']
-                ]
-            ]
-        ];
-        
-        echo json_encode($response);
-        exit;
-        
-    } catch (Exception $e) {
-        echo json_encode([
-            'success' => false,
-            'error' => $e->getMessage()
-        ]);
-        exit;
-    }
+    // Fetch thesis data with validation
+    $theses = fetchThesisData($conn);
+    
+    // Initialize categorizer
+    $validator = new ResearchCategoryValidator();
+    
+    // Categorize all theses
+    $results = $validator->categorizeMultipleTheses($theses);
+    
+    // Return JSON response
+    header('Content-Type: application/json');
+    echo json_encode([
+        'success' => true,
+        'data' => $results,
+        'debug' => [
+            'total_theses' => count($theses),
+            'database' => 'drd_website',
+            'table' => 'faculty_research',
+            'validation_enabled' => true
+        ]
+    ]);
 }
 
-// API endpoint to get category statistics only
-if (isset($_GET['action']) && $_GET['action'] === 'getCategoryStats') {
-    header('Content-Type: application/json');
-    
-    try {
-        // Fetch thesis data from database
-        $theses = fetchThesisData($conn);
-        
-        // Categorize theses
-        $validator = new ResearchCategoryValidator();
-        $result = $validator->categorizeMultipleTheses($theses);
-        
-        // Calculate percentages
-        $total = $result['totalTheses'];
-        $categoryStats = [];
-        
-        foreach ($result['categoryCounts'] as $categoryId => $count) {
-            $percentage = $total > 0 ? round(($count / $total) * 100, 1) : 0;
-            $categoryStats[$categoryId] = [
-                'count' => $count,
-                'percentage' => $percentage,
-                'name' => $validator->getCategories()[$categoryId]['name']
-            ];
-        }
-        
-        echo json_encode([
-            'success' => true,
-            'data' => [
-                'categoryStats' => $categoryStats,
-                'totalTheses' => $total,
-                'categoriesCovered' => count(array_filter($result['categoryCounts'], function($count) { return $count > 0; }))
-            ]
-        ]);
-        exit;
-        
-    } catch (Exception $e) {
-        echo json_encode([
-            'success' => false,
-            'error' => $e->getMessage()
-        ]);
-        exit;
-    }
-}
-
-$conn->close();
+// Execute the function
+processThesisCategorization();
 ?>
