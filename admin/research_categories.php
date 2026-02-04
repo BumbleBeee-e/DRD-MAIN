@@ -151,6 +151,16 @@ include 'includes/header.php';
 <!-- Include Banner Design -->
 <?php include 'banner.php'; ?>
 
+<!-- Analytics Link -->
+<div style="text-align: center; margin-bottom: 20px;">
+    <a href="../header_comp/research-categories-analytics.php" 
+       style="background: linear-gradient(135deg, #2E7D32, #1B5E20); color: white; padding: 12px 24px; 
+              text-decoration: none; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px; 
+              font-weight: bold; transition: all 0.3s ease;">
+        📊 View Research Analytics Dashboard
+    </a>
+</div>
+
 <!-- Thesis Management Section -->
 <div class="form-container">
     <div class="page-header">
