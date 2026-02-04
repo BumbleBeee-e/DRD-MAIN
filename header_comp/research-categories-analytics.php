@@ -122,6 +122,182 @@
     100% { transform: translateX(100%); }
 }
 
+/* Thesis List Styles for Category Cards */
+.category-theses-container {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 120px;
+    margin-top: 8px;
+}
+
+.thesis-list-organized {
+    margin-top: 4px;
+}
+
+.thesis-item-organized {
+    margin-bottom: 6px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 4px;
+    border-left: 2px solid #22c55e;
+    backdrop-filter: blur(5px);
+}
+
+.thesis-title-organized {
+    font-size: 9px;
+    font-weight: 600;
+    color: #333;
+    line-height: 1.2;
+    margin-bottom: 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.thesis-author-organized {
+    font-size: 8px;
+    color: #666;
+    font-style: italic;
+}
+
+.thesis-more-organized {
+    font-size: 8px;
+    color: #22c55e;
+    font-weight: bold;
+    text-align: center;
+    padding: 3px;
+    background: rgba(34, 197, 94, 0.2);
+    border-radius: 3px;
+    margin-top: 3px;
+    border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.thesis-empty-organized {
+    font-size: 9px;
+    color: #999;
+    text-align: center;
+    padding: 15px 0;
+    font-style: italic;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    border: 1px dashed rgba(34, 197, 94, 0.3);
+}
+
+/* Update category card min-height to accommodate thesis list */
+.category-card-organized {
+    min-height: 200px;
+}
+
+/* Enhanced Color Coding for Category Cards */
+.category-card-organized.card-empty {
+    border-color: rgba(239, 68, 68, 0.5);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.15));
+}
+
+.category-card-organized.card-low {
+    border-color: rgba(245, 158, 11, 0.5);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(217, 119, 6, 0.15));
+}
+
+.category-card-organized.card-medium {
+    border-color: rgba(59, 130, 246, 0.5);
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.15));
+}
+
+.category-card-organized.card-high {
+    border-color: rgba(34, 197, 94, 0.5);
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(22, 163, 74, 0.15));
+}
+
+/* Enhanced Progress Bar Colors */
+.progress-fill-organized.empty-population {
+    background: linear-gradient(90deg, #ef4444, #dc2626) !important;
+}
+
+.progress-fill-organized.low-population {
+    background: linear-gradient(90deg, #f59e0b, #d97706) !important;
+}
+
+.progress-fill-organized.medium-population {
+    background: linear-gradient(90deg, #3b82f6, #2563eb) !important;
+}
+
+.progress-fill-organized.high-population {
+    background: linear-gradient(90deg, #22c55e, #16a34a) !important;
+}
+
+/* Enhanced Badge Styles */
+.population-badge.badge-empty {
+    background: rgba(239, 68, 68, 0.9);
+    color: white;
+    border: 1px solid rgba(239, 68, 68, 0.5);
+}
+
+.population-badge.badge-low {
+    background: rgba(245, 158, 11, 0.9);
+    color: white;
+    border: 1px solid rgba(245, 158, 11, 0.5);
+}
+
+.population-badge.badge-medium {
+    background: rgba(59, 130, 246, 0.9);
+    color: white;
+    border: 1px solid rgba(59, 130, 246, 0.5);
+}
+
+.population-badge.badge-high {
+    background: rgba(34, 197, 94, 0.9);
+    color: white;
+    border: 1px solid rgba(34, 197, 94, 0.5);
+}
+
+/* Enhanced Stat Value Colors */
+.stat-value {
+    font-weight: bold;
+    transition: color 0.3s ease;
+}
+
+.category-card-organized.card-empty .stat-value {
+    color: #ef4444 !important;
+}
+
+.category-card-organized.card-low .stat-value {
+    color: #f59e0b !important;
+}
+
+.category-card-organized.card-medium .stat-value {
+    color: #3b82f6 !important;
+}
+
+.category-card-organized.card-high .stat-value {
+    color: #22c55e !important;
+}
+
+/* Enhanced Hover Effects */
+.category-card-organized.card-empty:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(239, 68, 68, 0.3);
+    border-color: rgba(239, 68, 68, 0.7);
+}
+
+.category-card-organized.card-low:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(245, 158, 11, 0.3);
+    border-color: rgba(245, 158, 11, 0.7);
+}
+
+.category-card-organized.card-medium:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(59, 130, 246, 0.3);
+    border-color: rgba(59, 130, 246, 0.7);
+}
+
+.category-card-organized.card-high:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(34, 197, 94, 0.3);
+    border-color: rgba(34, 197, 94, 0.7);
+}
+
 /* Responsive Design for Organized Grid */
 @media (max-width: 1200px) {
     .category-grid-organized {
@@ -130,7 +306,7 @@
     }
     
     .category-card-organized {
-        min-height: 100px;
+        min-height: 180px;
         padding: 10px;
     }
     
@@ -1017,7 +1193,7 @@ function initializeCategoryValidator() {
     categoryValidator = new ResearchCategoryValidator();
 }
 
-// Load category cards with organized layout
+// Load category cards with organized layout and actual theses
 function loadCategoryCards() {
     const container = document.getElementById('categoryCardsGrid');
     const categories = categoryValidator.categories;
@@ -1028,34 +1204,188 @@ function loadCategoryCards() {
     const categoryArray = Object.entries(categories);
     let html = '';
     
+    // Calculate total theses for percentage calculation
+    const totalTheses = thesesData.length;
+    console.log('Total theses for categorization:', totalTheses);
+    
     for (let i = 0; i < categoryArray.length; i++) {
         const [categoryId, categoryData] = categoryArray[i];
         
+        // Get theses for this category - check both assignedCategory and assigned_category fields
+        const categoryTheses = thesesData.filter(thesis => {
+            const thesisCategory = thesis.assignedCategory || thesis.assigned_category || '';
+            return thesisCategory === categoryId;
+        });
+        
+        console.log(`Category ${categoryId} has ${categoryTheses.length} theses`);
+        
+        // Calculate percentage
+        const percentage = totalTheses > 0 ? ((categoryTheses.length / totalTheses) * 100).toFixed(1) : '0';
+        
+        // Determine color coding based on population
+        let populationLevel = '';
+        let badgeText = '';
+        let badgeClass = '';
+        let cardClass = '';
+        
+        if (categoryTheses.length === 0) {
+            populationLevel = 'empty-population';
+            badgeText = 'Empty';
+            badgeClass = 'badge-empty';
+            cardClass = 'card-empty';
+        } else if (categoryTheses.length > 10) {
+            populationLevel = 'high-population';
+            badgeText = 'High';
+            badgeClass = 'badge-high';
+            cardClass = 'card-high';
+        } else if (categoryTheses.length > 5) {
+            populationLevel = 'medium-population';
+            badgeText = 'Medium';
+            badgeClass = 'badge-medium';
+            cardClass = 'card-medium';
+        } else {
+            populationLevel = 'low-population';
+            badgeText = 'Low';
+            badgeClass = 'badge-low';
+            cardClass = 'card-low';
+        }
+        
+        // Create thesis list HTML
+        let thesisListHtml = '';
+        if (categoryTheses.length > 0) {
+            thesisListHtml = '<div class="thesis-list-organized">';
+            categoryTheses.slice(0, 3).forEach(thesis => {
+                thesisListHtml += `
+                    <div class="thesis-item-organized">
+                        <div class="thesis-title-organized">${thesis.title}</div>
+                        <div class="thesis-author-organized">${thesis.author}</div>
+                    </div>
+                `;
+            });
+            if (categoryTheses.length > 3) {
+                thesisListHtml += `<div class="thesis-more-organized">+${categoryTheses.length - 3} more theses...</div>`;
+            }
+            thesisListHtml += '</div>';
+        } else {
+            thesisListHtml = '<div class="thesis-empty-organized">No theses in this category</div>';
+        }
+        
         html += `
-            <div class="category-card-organized" data-category="${categoryId}" id="card-${categoryId}" onclick="showCategoryDetails('${categoryId}')">
-                <div class="category-icon">${categoryId.includes('water') || categoryId.includes('socioeconomics') ? '' : '☐'}</div>
+            <div class="category-card-organized ${cardClass} ${populationLevel}" data-category="${categoryId}" id="card-${categoryId}" onclick="showCategoryDetails('${categoryId}')">
+                <div class="category-icon">${categoryId.includes('water') || categoryId.includes('socioeconomics') ? '💧' : '📚'}</div>
                 <h4 class="category-title-organized">${categoryData.name}</h4>
                 <div class="category-stats-organized">
                     <div class="stat-item">
-                        <span class="stat-value" id="${categoryId}-count">0</span>
+                        <span class="stat-value" id="${categoryId}-count">${categoryTheses.length}</span>
                         <span class="stat-label">Theses</span>
                     </div>
                     <div class="stat-item">
-                        <span class="stat-value" id="${categoryId}-percentage">0%</span>
+                        <span class="stat-value" id="${categoryId}-percentage">${percentage}%</span>
                         <span class="stat-label">Percentage</span>
                     </div>
                 </div>
                 <div class="category-progress-organized">
                     <div class="progress-bar-organized">
-                        <div class="progress-fill-organized" id="${categoryId}-progress" style="width: 0%"></div>
+                        <div class="progress-fill-organized ${populationLevel}" id="${categoryId}-progress" style="width: ${percentage}%"></div>
                     </div>
                 </div>
-                <div class="population-badge" id="${categoryId}-badge" style="display: none;">Empty</div>
+                <div class="population-badge ${badgeClass}" id="${categoryId}-badge">${badgeText}</div>
+                <div class="category-theses-container">
+                    ${thesisListHtml}
+                </div>
             </div>
         `;
     }
     
     container.innerHTML = html;
+    
+    // Log final categorization results
+    console.log('Category cards loaded with real theses data');
+    console.log('Total categories processed:', categoryArray.length);
+}
+
+// Update category percentages and progress bars with enhanced color coding
+function updateCategoryPercentages() {
+    const totalTheses = thesesData.length;
+    const categories = categoryValidator.categories;
+    
+    console.log('Updating category percentages for', totalTheses, 'total theses');
+    
+    Object.entries(categories).forEach(([categoryId, categoryData]) => {
+        const categoryTheses = thesesData.filter(thesis => {
+            const thesisCategory = thesis.assignedCategory || thesis.assigned_category || '';
+            return thesisCategory === categoryId;
+        });
+        
+        const count = categoryTheses.length;
+        const percentage = totalTheses > 0 ? ((count / totalTheses) * 100).toFixed(1) : '0';
+        
+        console.log(`Category ${categoryId}: ${count} theses (${percentage}%)`);
+        
+        // Update count and percentage
+        const countElement = document.getElementById(`${categoryId}-count`);
+        if (countElement) {
+            countElement.textContent = count;
+            countElement.style.color = count > 0 ? '#22c55e' : '#999';
+        }
+        
+        const percentageElement = document.getElementById(`${categoryId}-percentage`);
+        if (percentageElement) {
+            percentageElement.textContent = `${percentage}%`;
+            percentageElement.style.color = count > 0 ? '#22c55e' : '#999';
+        }
+        
+        // Update progress bar with color coding
+        const progressElement = document.getElementById(`${categoryId}-progress`);
+        if (progressElement) {
+            progressElement.style.width = `${percentage}%`;
+            
+            // Apply color based on population
+            if (count === 0) {
+                progressElement.style.background = 'linear-gradient(90deg, #ef4444, #dc2626)';
+            } else if (count > 10) {
+                progressElement.style.background = 'linear-gradient(90deg, #22c55e, #16a34a)';
+            } else if (count > 5) {
+                progressElement.style.background = 'linear-gradient(90deg, #3b82f6, #2563eb)';
+            } else {
+                progressElement.style.background = 'linear-gradient(90deg, #f59e0b, #d97706)';
+            }
+        }
+        
+        // Apply population badges with enhanced styling
+        const badgeElement = document.getElementById(`${categoryId}-badge`);
+        const cardElement = document.getElementById(`card-${categoryId}`);
+        
+        if (badgeElement && cardElement) {
+            let badgeText = '';
+            let badgeClass = '';
+            let cardClass = '';
+            
+            if (count === 0) {
+                badgeText = 'Empty';
+                badgeClass = 'badge-empty';
+                cardClass = 'card-empty';
+            } else if (count > 10) {
+                badgeText = 'High';
+                badgeClass = 'badge-high';
+                cardClass = 'card-high';
+            } else if (count > 5) {
+                badgeText = 'Medium';
+                badgeClass = 'badge-medium';
+                cardClass = 'card-medium';
+            } else {
+                badgeText = 'Low';
+                badgeClass = 'badge-low';
+                cardClass = 'card-low';
+            }
+            
+            badgeElement.textContent = badgeText;
+            badgeElement.className = `population-badge ${badgeClass}`;
+            
+            // Apply card styling
+            cardElement.className = `category-card-organized ${cardClass}`;
+        }
+    });
 }
 
 // Global variables for tracking changes
@@ -1099,7 +1429,22 @@ function loadThesesData() {
                     
                     // Calculate statistics from actual data
                     const totalTheses = thesesData.length;
-                    const categoriesCovered = Object.values(data.data.categoryCounts || {}).filter(count => count > 0).length;
+                    
+                    // Calculate categories covered based on actual theses data
+                    const actualCategoryCounts = {};
+                    for (const categoryId of Object.keys(categoryValidator.categories)) {
+                        actualCategoryCounts[categoryId] = 0;
+                    }
+                    
+                    // Count theses by category from actual data
+                    thesesData.forEach(thesis => {
+                        const thesisCategory = thesis.assignedCategory || thesis.assigned_category || '';
+                        if (thesisCategory && actualCategoryCounts.hasOwnProperty(thesisCategory)) {
+                            actualCategoryCounts[thesisCategory]++;
+                        }
+                    });
+                    
+                    const categoriesCovered = Object.values(actualCategoryCounts).filter(count => count > 0).length;
                     const avgThesesPerCategory = (totalTheses / 17).toFixed(1);
                     
                     const stats = {
@@ -1112,6 +1457,9 @@ function loadThesesData() {
                     
                     // Update statistics
                     updateOverviewStats(stats);
+                    
+                    // Load category cards with actual theses
+                    loadCategoryCards();
                     
                     // Use backend category counts directly
                     if (data.data.categoryCounts) {
@@ -1312,7 +1660,22 @@ function categorizeAllTheses() {
     
     // Calculate statistics for banner
     const totalTheses = thesesData.length;
-    const categoriesCovered = Object.values(categoryCounts).filter(count => count > 0).length;
+    
+    // Calculate categories covered based on actual theses data
+    const actualCategoryCounts = {};
+    for (const categoryId of Object.keys(categoryValidator.categories)) {
+        actualCategoryCounts[categoryId] = 0;
+    }
+    
+    // Count theses by category from actual data
+    thesesData.forEach(thesis => {
+        const thesisCategory = thesis.assignedCategory || thesis.assigned_category || '';
+        if (thesisCategory && actualCategoryCounts.hasOwnProperty(thesisCategory)) {
+            actualCategoryCounts[thesisCategory]++;
+        }
+    });
+    
+    const categoriesCovered = Object.values(actualCategoryCounts).filter(count => count > 0).length;
     const avgThesesPerCategory = (totalTheses / 17).toFixed(1);
     
     const stats = {
@@ -1589,12 +1952,26 @@ function initializeCharts() {
 
 // Update charts with comprehensive data
 function updateCharts(categoryCounts) {
-    const categories = Object.keys(categoryCounts);
-    const counts = Object.values(categoryCounts);
+    // Calculate actual category counts from thesesData instead of using backend categoryCounts
+    const actualCategoryCounts = {};
+    for (const categoryId of Object.keys(categoryValidator.categories)) {
+        actualCategoryCounts[categoryId] = 0;
+    }
+    
+    // Count theses by category from actual data
+    thesesData.forEach(thesis => {
+        const thesisCategory = thesis.assignedCategory || thesis.assigned_category || '';
+        if (thesisCategory && actualCategoryCounts.hasOwnProperty(thesisCategory)) {
+            actualCategoryCounts[thesisCategory]++;
+        }
+    });
+    
+    const categories = Object.keys(actualCategoryCounts);
+    const counts = Object.values(actualCategoryCounts);
     const total = thesesData.length;
     const avgPerCategory = total / 17;
     
-    console.log('Updating charts with data:', { total, avgPerCategory, categoryCounts });
+    console.log('Updating charts with real data:', { total, avgPerCategory, actualCategoryCounts });
     
     // Update Category Distribution Chart
     if (window.categoryChart) {
@@ -1617,7 +1994,7 @@ function updateCharts(categoryCounts) {
     const radarData = [];
     
     categories.forEach((categoryId, index) => {
-        const count = categoryCounts[categoryId];
+        const count = actualCategoryCounts[categoryId];
         
         // Count population levels
         if (count === 0) {
@@ -1671,7 +2048,7 @@ function updateCharts(categoryCounts) {
         window.heatMapChart.data.datasets[0].data = heatMapData;
         window.heatMapChart.data.datasets[0].backgroundColor = heatMapData.map(point => {
             const index = point.x;
-            const count = categoryCounts[categories[index]];
+            const count = actualCategoryCounts[categories[index]];
             if (count === 0) return 'rgba(156, 163, 175, 0.6)'; // Gray for empty
             if (count > avgPerCategory * 1.5) return 'rgba(239, 68, 68, 0.6)'; // Red for overpopulated
             if (count > avgPerCategory * 0.5) return 'rgba(59, 130, 246, 0.6)'; // Blue for neutral

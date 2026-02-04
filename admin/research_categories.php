@@ -119,20 +119,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Get all theses
-$database = new Database();
-$db = $database->getConnection();
+// Get all theses using the backend API (which fetches from faculty_research table with 73 theses)
+try {
+    // Use the backend API (same as analytics)
+    $api_url = '../header_comp/backend/thesis-categorization.php?action=getThesisData';
+    $context = stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'header' => 'Content-Type: application/json'
+        ]
+    ]);
+    
+    $response = file_get_contents($api_url, false, $context);
+    
+    if ($response !== false) {
+        $data = json_decode($response, true);
+        if ($data && $data['success']) {
+            $theses = $data['data']['theses'];
+            error_log("SUCCESS: Loaded " . count($theses) . " theses from backend API");
+        } else {
+            error_log("ERROR: Backend API returned error: " . ($data['error'] ?? 'Unknown error'));
+            $theses = [];
+        }
+    } else {
+        error_log("ERROR: Could not connect to backend API");
+        $theses = [];
+    }
+} catch (Exception $e) {
+    error_log("ERROR: Exception when calling backend API: " . $e->getMessage());
+    $theses = [];
+}
 
-$query = "SELECT * FROM theses ORDER BY created_at DESC";
-$stmt = $db->prepare($query);
-$stmt->execute();
-$theses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Debug: Count actual results
+$actual_count = count($theses);
+error_log("FINAL: Found {$actual_count} theses total from backend API");
 
 // Calculate statistics
 $total_theses = count($theses);
 $completed_theses = count(array_filter($theses, fn($t) => $t['status'] === 'completed'));
 $ongoing_theses = count(array_filter($theses, fn($t) => $t['status'] === 'ongoing'));
 $published_theses = count(array_filter($theses, fn($t) => $t['status'] === 'published'));
+
+// Debug: Log statistics
+error_log("STATS: Total: {$total_theses}, Completed: {$completed_theses}, Ongoing: {$ongoing_theses}, Published: {$published_theses}");
 
 // Set banner data
 $banner_title = "Research Management";
@@ -232,42 +261,77 @@ include 'includes/header.php';
                 </tr>
             </thead>
             <tbody id="thesisTableBody">
-                <?php foreach ($theses as $thesis): ?>
-                    <tr class="thesis-row" data-status="<?php echo htmlspecialchars($thesis['status']); ?>" 
-                        data-title="<?php echo htmlspecialchars(strtolower($thesis['title'])); ?>"
-                        data-author="<?php echo htmlspecialchars(strtolower($thesis['author'])); ?>"
-                        data-category="<?php echo htmlspecialchars(strtolower($thesis['assigned_category'] ?? '')); ?>">
-                        <td>
-                            <strong><?php echo htmlspecialchars($thesis['title']); ?></strong>
-                            <?php if (!empty($thesis['abstract'])): ?>
-                                <br><small class="text-muted"><?php echo htmlspecialchars(substr($thesis['abstract'], 0, 100)) . '...'; ?></small>
-                            <?php endif; ?>
-                        </td>
-                        <td><?php echo htmlspecialchars($thesis['author']); ?></td>
-                        <td>
-                            <span class="status-badge status-active">
-                                <?php echo htmlspecialchars($thesis['assigned_category'] ?? 'Uncategorized'); ?>
-                            </span>
-                        </td>
-                        <td>
-                            <span class="status-badge <?php echo $thesis['status'] === 'completed' ? 'status-published' : 'status-draft'; ?>">
-                                <?php echo htmlspecialchars(ucfirst($thesis['status'])); ?>
-                            </span>
-                        </td>
-                        <td>
-                            <span class="status-badge <?php echo $thesis['confidence'] === 'high' ? 'status-published' : 'status-draft'; ?>">
-                                <?php echo htmlspecialchars(ucfirst($thesis['confidence'] ?? 'Medium')); ?>
-                            </span>
-                        </td>
-                        <td><?php echo date('M j, Y', strtotime($thesis['created_at'])); ?></td>
-                        <td>
-                            <div class="table-actions">
-                                <button class="btn btn-secondary" onclick="editThesis(<?php echo $thesis['id']; ?>)">✏️ Edit</button>
-                                <button class="btn btn-danger" onclick="deleteThesis(<?php echo $thesis['id']; ?>)">🗑️ Delete</button>
+                <?php if (count($theses) > 0): ?>
+                    <?php foreach ($theses as $index => $thesis): ?>
+                        <tr class="thesis-row" data-status="<?php echo htmlspecialchars($thesis['status']); ?>" 
+                            data-title="<?php echo htmlspecialchars(strtolower($thesis['title'])); ?>"
+                            data-author="<?php echo htmlspecialchars(strtolower($thesis['author'])); ?>"
+                            data-category="<?php echo htmlspecialchars(strtolower($thesis['assignedCategory'] ?? $thesis['assigned_category'] ?? '')); ?>">
+                            <td>
+                                <strong><?php echo htmlspecialchars($thesis['title']); ?></strong>
+                                <?php if (!empty($thesis['abstract'])): ?>
+                                    <br><small class="text-muted"><?php echo htmlspecialchars(substr($thesis['abstract'], 0, 150)) . '...'; ?></small>
+                                <?php endif; ?>
+                                <?php if (!empty($thesis['assignedCategory'] ?? $thesis['assigned_category'])): ?>
+                                    <br><small class="category-info">📁 <?php echo htmlspecialchars(ucfirst(str_replace('-', ' ', $thesis['assignedCategory'] ?? $thesis['assigned_category']))); ?></small>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo htmlspecialchars($thesis['author']); ?></td>
+                            <td>
+                                <?php if (!empty($thesis['assignedCategory'] ?? $thesis['assigned_category'])): ?>
+                                    <span class="status-badge status-active">
+                                        <?php echo htmlspecialchars(ucfirst(str_replace('-', ' ', $thesis['assignedCategory'] ?? $thesis['assigned_category']))); ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="status-badge status-pending">
+                                        Uncategorized
+                                    </span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php 
+                                $status_class = 'status-draft';
+                                if ($thesis['status'] === 'completed') $status_class = 'status-published';
+                                elseif ($thesis['status'] === 'published') $status_class = 'status-published';
+                                elseif ($thesis['status'] === 'in-review') $status_class = 'status-pending';
+                                ?>
+                                <span class="status-badge <?php echo $status_class; ?>">
+                                    <?php echo htmlspecialchars(ucfirst($thesis['status'])); ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?php 
+                                $confidence_class = 'status-draft';
+                                if (($thesis['confidence'] ?? 'medium') === 'high') $confidence_class = 'status-published';
+                                elseif (($thesis['confidence'] ?? 'medium') === 'medium') $confidence_class = 'status-draft';
+                                ?>
+                                <span class="status-badge <?php echo $confidence_class; ?>">
+                                    <?php echo htmlspecialchars(ucfirst($thesis['confidence'] ?? 'Medium')); ?>
+                                </span>
+                            </td>
+                            <td><?php echo date('M j, Y', strtotime($thesis['created_at'] ?? $thesis['year'] ?? 'now')); ?></td>
+                            <td>
+                                <div class="table-actions">
+                                    <button class="btn btn-secondary" onclick="editThesis(<?php echo $thesis['id']; ?>)">✏️ Edit</button>
+                                    <button class="btn btn-danger" onclick="deleteThesis(<?php echo $thesis['id']; ?>)">🗑️ Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 40px;">
+                            <div style="color: #666;">
+                                <div style="font-size: 48px; margin-bottom: 10px;">📚</div>
+                                <div style="font-size: 16px; font-weight: bold;">No theses found</div>
+                                <div style="font-size: 14px;">Please add research papers to get started</div>
+                                <?php if (!empty($error_message)): ?>
+                                    <div style="font-size: 12px; color: #dc3545; margin-top: 10px;"><?php echo htmlspecialchars($error_message); ?></div>
+                                <?php endif; ?>
                             </div>
                         </td>
                     </tr>
-                <?php endforeach; ?>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
@@ -355,12 +419,84 @@ include 'includes/header.php';
     font-size: 12px;
 }
 
+.category-info {
+    color: #2E7D32;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 2px;
+}
+
 .thesis-row {
     display: table-row;
 }
 
 .thesis-row.hidden {
     display: none;
+}
+
+.thesis-row:hover {
+    background-color: #f8f9fa;
+}
+
+.status-badge {
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background: #FFF3E0;
+    color: #F57C00;
+}
+
+.status-draft {
+    background: #E3F2FD;
+    color: #1565C0;
+}
+
+.status-published {
+    background: #E8F5E8;
+    color: #2E7D32;
+}
+
+.status-active {
+    background: #F3E5F5;
+    color: #7B1FA2;
+}
+
+.table-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.table-actions .btn {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.table-container {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.table-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+.table-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.table-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+.table-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
 }
 </style>
 
@@ -409,14 +545,25 @@ function editThesis(id) {
         const editBtn = row.querySelector('button[onclick*="editThesis(' + id + ')"]');
         if (editBtn) {
             const cells = row.querySelectorAll('td');
+            const titleElement = cells[0].querySelector('strong');
+            const categoryElement = cells[2].querySelector('.status-badge');
+            const statusElement = cells[3].querySelector('.status-badge');
+            const confidenceElement = cells[4].querySelector('.status-badge');
+            
             thesisData = {
                 id: id,
-                title: cells[0].querySelector('strong').textContent,
-                author: cells[1].textContent,
-                category: cells[2].textContent.trim(),
-                status: cells[3].textContent.trim().toLowerCase(),
-                confidence: cells[4].textContent.trim().toLowerCase()
+                title: titleElement ? titleElement.textContent.trim() : '',
+                author: cells[1].textContent.trim(),
+                category: categoryElement ? categoryElement.textContent.trim() : '',
+                status: statusElement ? statusElement.textContent.trim().toLowerCase() : '',
+                confidence: confidenceElement ? confidenceElement.textContent.trim().toLowerCase() : ''
             };
+            
+            // Extract abstract from the text-muted element
+            const abstractElement = cells[0].querySelector('.text-muted');
+            if (abstractElement) {
+                thesisData.abstract = abstractElement.textContent.replace('...', '').trim();
+            }
         }
     });
     
@@ -426,14 +573,40 @@ function editThesis(id) {
         document.getElementById('thesisId').value = thesisData.id;
         document.getElementById('title').value = thesisData.title;
         document.getElementById('author').value = thesisData.author;
+        document.getElementById('abstract').value = thesisData.abstract || '';
         document.getElementById('status').value = thesisData.status;
         document.getElementById('confidence').value = thesisData.confidence;
         
-        // Set category (remove badge text)
-        const categoryText = thesisData.category.replace('Uncategorized', '').trim();
-        document.getElementById('category').value = categoryText.toLowerCase().replace(/\s+/g, '-');
+        // Set category (convert display text back to value)
+        const categoryMap = {
+            'Food security': 'food-security',
+            'Water resources': 'water-resources',
+            'Climate change': 'climate-change',
+            'Renewable energy': 'renewable-energy',
+            'Biodiversity': 'biodiversity',
+            'Agriculture': 'agriculture',
+            'Forestry': 'forestry',
+            'Fisheries': 'fisheries',
+            'Livestock': 'livestock',
+            'Soil science': 'soil-science',
+            'Plant science': 'plant-science',
+            'Animal science': 'animal-science',
+            'Environmental science': 'environmental-science',
+            'Food technology': 'food-technology',
+            'Rural development': 'rural-development',
+            'Agri-business': 'agri-business',
+            'Sustainable development': 'sustainable-development',
+            'Uncategorized': ''
+        };
+        
+        document.getElementById('category').value = categoryMap[thesisData.category] || '';
         
         document.getElementById('thesisModal').style.display = 'block';
+        
+        // Debug: Log the data being populated
+        console.log('Edit Thesis Data:', thesisData);
+    } else {
+        alert('Thesis data not found. Please refresh the page and try again.');
     }
 }
 

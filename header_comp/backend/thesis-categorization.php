@@ -40,10 +40,10 @@ function fetchThesisData($conn) {
     
     // Fetch data specifically from drd_website.faculty_research table
     $query = "SELECT id, title, abstract, researcher_s as author, year_completed as year, 
-                     CASE 
-                        WHEN abstract IS NULL OR abstract = '' THEN 'ongoing'
-                        ELSE 'published'
-                     END as status
+                 CASE 
+                     WHEN abstract IS NULL OR abstract = '' THEN 'ongoing'
+                     ELSE 'published'
+                 END as status
               FROM faculty_research 
               ORDER BY id DESC";
     
@@ -57,24 +57,42 @@ function fetchThesisData($conn) {
     }
     
     $theses = [];
+    $categoryValidator = new ResearchCategoryValidator();
+    
     while ($row = $result->fetch_assoc()) {
-        // Validate and clean data
+        // Clean and validate the data
         $thesis = [
             'id' => $row['id'],
-            'title' => trim($row['title']),
-            'abstract' => $row['abstract'] ? trim($row['abstract']) : '',
-            'author' => $row['author'] ? trim($row['author']) : 'Unknown Author',
-            'year' => $row['year'] ? (int)$row['year'] : null,
+            'title' => trim($row['title'] ?? ''),
+            'abstract' => trim($row['abstract'] ?? ''),
+            'author' => trim($row['author'] ?? ''),
+            'year' => $row['year'],
             'status' => $row['status']
         ];
         
-        // Apply validation for ongoing theses
-        $thesis = validateOngoingThesis($thesis);
+        // Skip if title is empty
+        if (empty($thesis['title'])) {
+            continue;
+        }
+        
+        // Categorize the thesis using the validator
+        $categorization = $categoryValidator->validateThesis(
+            $thesis['title'], 
+            $thesis['abstract'], 
+            ''
+        );
+        
+        // Add categorization results
+        $thesis['assignedCategory'] = $categorization['assignedCategory'];
+        $thesis['categoryName'] = $categorization['categoryName'];
+        $thesis['confidence'] = $categorization['confidence'];
+        $thesis['validationScore'] = $categorization['scores'][$categorization['assignedCategory']]['normalizedScore'] ?? 0;
         
         $theses[] = $thesis;
     }
     
-    error_log("Fetched " . count($theses) . " theses from faculty_research table");
+    error_log("Fetched and categorized " . count($theses) . " theses from faculty_research");
+    
     return $theses;
 }
 
@@ -423,6 +441,76 @@ function processThesisCategorization() {
     ]);
 }
 
-// Execute the function
+// API Handler for AJAX requests - Handle this FIRST
+if (isset($_GET['action'])) {
+    switch ($_GET['action']) {
+        case 'getThesisData':
+            header('Content-Type: application/json');
+            $theses = fetchThesisData($conn);
+            
+            // Categorize all theses and count them
+            $categoryCounts = [];
+            $categories = [
+                'food-security' => 'Food Security',
+                'water-resources' => 'Water Resources',
+                'climate-change' => 'Climate Change',
+                'renewable-energy' => 'Renewable Energy',
+                'biodiversity' => 'Biodiversity',
+                'agriculture' => 'Agriculture',
+                'forestry' => 'Forestry',
+                'fisheries' => 'Fisheries',
+                'livestock' => 'Livestock',
+                'soil-science' => 'Soil Science',
+                'plant-science' => 'Plant Science',
+                'animal-science' => 'Animal Science',
+                'environmental-science' => 'Environmental Science',
+                'food-technology' => 'Food Technology',
+                'rural-development' => 'Rural Development',
+                'agri-business' => 'Agri-Business',
+                'sustainable-development' => 'Sustainable Development'
+            ];
+            
+            // Initialize all categories with 0
+            foreach ($categories as $categoryId => $categoryName) {
+                $categoryCounts[$categoryId] = 0;
+            }
+            
+            // Count theses by category
+            foreach ($theses as $thesis) {
+                $categoryId = $thesis['assignedCategory'] ?? $thesis['assigned_category'] ?? '';
+                if (!empty($categoryId) && isset($categoryCounts[$categoryId])) {
+                    $categoryCounts[$categoryId]++;
+                }
+            }
+            
+            echo json_encode([
+                'success' => true,
+                'data' => [
+                    'theses' => $theses,
+                    'categoryCounts' => $categoryCounts,
+                    'debug' => [
+                        'total_theses' => count($theses),
+                        'database' => 'drd_website',
+                        'tables' => ['theses', 'faculty_research'],
+                        'real_data_only' => true,
+                        'categorized_theses' => array_sum($categoryCounts),
+                        'uncategorized_theses' => count($theses) - array_sum($categoryCounts)
+                    ]
+                ]
+            ]);
+            break;
+            
+        default:
+            header('Content-Type: application/json');
+            echo json_encode([
+                'success' => false,
+                'error' => 'Unknown action: ' . $_GET['action']
+            ]);
+            break;
+    }
+    exit;
+}
+
+// Execute the function only if no API action is requested
 processThesisCategorization();
 ?>
